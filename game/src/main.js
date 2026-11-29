@@ -2,7 +2,7 @@
 // requestAnimationFrame loop that eases rotations, advances dusk, updates
 // audio and renders.
 import { CONFIG } from './config.js';
-import { createWorld, PHASE, advancePhase, stepBreath, easeInOut } from './world.js';
+import { createWorld, PHASE, advancePhase, settleRing, easeInOut, breathState, breathTotalMs } from './world.js';
 import { scramble } from './random.js';
 import { createAudio } from './audio.js';
 import { render } from './render.js';
@@ -115,21 +115,29 @@ function frame(now) {
   const dt = Math.min(100, now - last);
   last = now;
 
-  // Ease each ring's shown value toward its offset.
+  // Animate each ring's shown value toward its offset in timed per-notch
+  // segments (about CONFIG.notchMs per notch), easing in and out.
   for (const ring of world.rings) {
-    if (Math.abs(ring.shown - ring.offset) > 0.001) {
-      ring.shown += (ring.offset - ring.shown) * Math.min(1, dt / CONFIG.notchMs);
-    } else {
-      ring.shown = ring.offset;
+    if (ring.offset !== ring.animTo) {
+      // Start a new segment from where the ring currently is toward its target.
+      ring.animFrom = ring.shown;
+      ring.animTo = ring.offset;
+      ring.animStart = now;
+      ring.animDur = CONFIG.notchMs * Math.abs(ring.animTo - ring.animFrom);
     }
-    // A ring that has just reached the top and is not settled yet: settle it.
-    if (!ring.settled && ((ring.offset % world.notches) + world.notches) % world.notches === 0) {
-      ring.settled = true;
-      world.settledCount += 1;
-      world.dusk = Math.min(1, world.dusk + CONFIG.duskPerSettled);
-      audio.chime();
-      audio.setDusk(world.dusk);
-      announce(`ring settled — gap is open`);
+    if (ring.animDur > 0) {
+      const t = Math.min(1, (now - ring.animStart) / ring.animDur);
+      ring.shown = ring.animFrom + (ring.animTo - ring.animFrom) * easeInOut(t);
+      if (t >= 1) {
+        ring.shown = ring.animTo;
+        // Settle only once the animation truly arrives at the top gap.
+        if (((ring.animTo % world.notches) + world.notches) % world.notches === 0 && !ring.settled) {
+          settleRing(world, ring);
+          audio.chime();
+          audio.setDusk(world.dusk);
+          announce(`ring settled — gap is open`);
+        }
+      }
     }
   }
 
@@ -138,39 +146,30 @@ function frame(now) {
 
   if (world.phase === PHASE.BREATHING) {
     if (!frozenT) {
-      // Advance the breath clock by dt in live play.
+      // The breathing clock advances only here, in live play.
       world.breathClock = (world.breathClock || 0) + dt;
-      // Step the breath counter when a full in+out is done; finish at end.
-      const total = CONFIG.breathCount * 2;
-      const step = Math.floor(world.breathClock / CONFIG.breathMs);
-      if (step > world.breathStep && step < total) {
-        world.breathStep = step;
-      }
-      if (step >= total) {
+      if (world.breathClock >= breathTotalMs()) {
         world.phase = PHASE.ENDED;
         announce('Good night.');
       }
     }
     audio.toBreath();
   } else if (world.phase === PHASE.DIMMING) {
-    // A quiet dimming pause: ease dusk up to ~0.95 over roughly 3 seconds,
-    // then begin the breathing cue.
+    // A quiet dimming pause: ease dusk from the snapshot at dimming start up to
+    // ~0.95 over roughly 3 seconds, then begin the breathing cue.
     world.dimClock = (world.dimClock || 0) + dt;
-    const target = 0.95;
-    const dur = 3000;
-    const t = Math.min(1, world.dimClock / dur);
-    const from = world.dusk;
+    const t = Math.min(1, world.dimClock / 3000);
     const eased = easeInOut(t);
-    // Interpolate from the current dusk toward the target.
-    world.dusk = from + (target - from) * eased;
+    world.dusk = world.dimFrom + (0.95 - world.dimFrom) * eased;
     audio.setDusk(world.dusk);
     if (t >= 1) {
       world.phase = PHASE.BREATHING;
-      world.breathStep = 0;
     }
   } else if (world.phase === PHASE.PLAYING) {
-    // Dusk drifts up very slowly over time.
-    world.dusk = Math.min(1, world.dusk + (CONFIG.duskDrift * dt) / 1000);
+    // Dusk drifts up slowly over time toward the settled target.
+    world.duskTarget = Math.min(1, world.duskTarget + (CONFIG.duskDrift * dt) / 1000);
+    const climb = Math.min(world.dusk + (0.25 * dt) / 1000, Math.max(world.dusk, Math.min(world.duskTarget, 1)));
+    world.dusk = climb;
     audio.setDusk(world.dusk);
   }
 

@@ -1,7 +1,7 @@
 // All canvas drawing: sky, stars, moon, rings with gaps, the light channel
 // when aligned, the pearl, dusk darkening, the breathing circle and end card.
 import { CONFIG } from './config.js';
-import { PHASE, easeInOut } from './world.js';
+import { PHASE, breathState } from './world.js';
 
 // Build a seeded star field once per scene.
 function makeStars(rand) {
@@ -171,7 +171,7 @@ export function render(ctx, w, h, world, dt, shot) {
       ctx.font = `300 ${fs}px Georgia, serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('click a ring, then turn it slowly — arrow keys or drag', cx, hintY);
+      ctx.fillText('turn the gaps to the top — click a ring, then turn it slowly', cx, hintY);
       ctx.restore();
     }
   }
@@ -185,22 +185,15 @@ export function render(ctx, w, h, world, dt, shot) {
 }
 
 // A soft breathing circle that slowly swells and recedes, with the words
-// "breathe in" and "breathe out". The circle breathes over the session's
-// slow breath duration, held in a world-local clock.
+// "breathe in" and "breathe out". Drawn purely from the world's breathing
+// clock; it never advances the clock itself.
 function drawBreathing(ctx, cx, cy, h, world, dt, shot) {
-  const total = CONFIG.breathCount * 2; // in + out segments
-  if (world.breathClock == null) world.breathClock = 0;
-  if (dt && !shot) world.breathClock += dt;
-  const t = world.breathClock;
-  const segMs = CONFIG.breathMs; // ms per in-or-out half breath
-  const seg = Math.floor(t / segMs);
-  const local = (t - seg * segMs) / segMs;
-  const inhale = seg % 2 === 0; // even segments breathe in, odd breathe out
-  const e = easeInOut(local);
+  const state = breathState(world);
+  const t = state.swell;
 
   // Swell from a small circle to a large one over each half breath.
   const rMax = Math.min(cx, cy) * 0.62;
-  const r = rMax * (inhale ? 0.3 + 0.7 * e : 0.3 + 0.7 * (1 - e));
+  const r = rMax * (0.3 + 0.7 * t);
 
   ctx.save();
   ctx.globalAlpha = 0.9;
@@ -214,7 +207,7 @@ function drawBreathing(ctx, cx, cy, h, world, dt, shot) {
   ctx.restore();
 
   // The words.
-  const word = inhale ? 'breathe in' : 'breathe out';
+  const word = state.word;
   const fs = Math.max(18, Math.min(26, h * 0.03));
   ctx.save();
   ctx.globalAlpha = 0.85;

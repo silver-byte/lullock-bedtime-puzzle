@@ -25,8 +25,11 @@ export const CONFIG = {
   // Breathing cue: how many slow breaths before the end card.
   breathCount: 4,
 
-  // A single in/out breath, in milliseconds.
-  breathMs: 3400,
+  // One in-breath, in milliseconds.
+  breathInMs: 3000,
+
+  // One out-breath, in milliseconds.
+  breathOutMs: 4000,
 
   // Ring radii (pixel distances from the pearl to each ring's centre line).
   radii: [150, 220, 290],

@@ -23,19 +23,27 @@ export function poseShot(shot, seed) {
   if (shot === 'start') {
     // Fresh bright scene: nothing settled, dusk low.
     world.dusk = 0;
+    world.duskTarget = 0;
     world.settledCount = 0;
     frozenT = 2.0;
   } else if (shot === 'play') {
     // One ring settled at the top, dusk about halfway (noticeably dimmer).
     world.rings[0].offset = 0;
     world.rings[0].shown = 0;
+    world.rings[0].animFrom = 0;
+    world.rings[0].animTo = 0;
     world.rings[0].settled = true;
     world.settledCount = 1;
     world.dusk = 0.5;
+    world.duskTarget = 0.5;
     frozenT = 5.0;
   } else if (shot === 'end') {
     // Breathing cue at its swell, scene very dim.
     world.rings.forEach((r) => {
+      r.offset = 0;
+      r.shown = 0;
+      r.animFrom = 0;
+      r.animTo = 0;
       r.settled = true;
     });
     world.settledCount = world.rings.length;

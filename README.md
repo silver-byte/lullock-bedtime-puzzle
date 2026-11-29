@@ -1,5 +1,9 @@
 # Lullock
 
+[![make.fun bounty](https://make.fun/badge/u-nimble-walrus-28-9890-lullock-the-bedtime-puzzle-3298bf95.svg)](https://make.fun/bounty/u-nimble-walrus-28-9890-lullock-the-bedtime-puzzle-3298bf95)
+[![rank](https://make.fun/badge/u-nimble-walrus-28-9890-lullock-the-bedtime-puzzle-3298bf95/silver-byte/lullock-bedtime-puzzle/rank.svg)](https://make.fun/bounty/u-nimble-walrus-28-9890-lullock-the-bedtime-puzzle-3298bf95)
+[![reward](https://make.fun/badge/u-nimble-walrus-28-9890-lullock-the-bedtime-puzzle-3298bf95/silver-byte/lullock-bedtime-puzzle/reward.svg)](https://make.fun/bounty/u-nimble-walrus-28-9890-lullock-the-bedtime-puzzle-3298bf95)
+
 A calm, slow rotating-ring bedtime puzzle for desktop Chrome.
 
 Three concentric rings frame a small glowing pearl in a deep-indigo night sky.
@@ -22,8 +26,6 @@ cd game
 python3 -m http.server 8080
 # then open http://localhost:8080 in Chrome
 ```
-
-Or just open `game/index.html` directly (no build step, no network requests).
 
 ## Controls
 
